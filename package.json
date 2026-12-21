@@ -1,6 +1,6 @@
 {
   "name": "notizz",
-  "version": "1.2.2",
+  "version": "1.2.3",
   "description": "Bevásárlólisták és jegyzetek offline szinkronizálással",
   "type": "module",
   "scripts": {

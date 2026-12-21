@@ -15,6 +15,7 @@ export function mountPaper(host, session, commit, refresh, logout, settingsOpen)
     window.addEventListener(event, listener, { signal: lifetime.signal });
   const icons = {
     check: '<path d="m5 12 4.5 4.5L19 7"/>',
+    arrow: '<path d="m9 5 7 7-7 7"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
     close: '<path d="M6 6l12 12M18 6 6 18"/>',
     more: '<path stroke-width="3.6" d="M5 12h.01M12 12h.01M19 12h.01"/>',
@@ -24,6 +25,7 @@ export function mountPaper(host, session, commit, refresh, logout, settingsOpen)
       '<rect x="3" y="3" width="18" height="7" rx="2.3"/><rect x="3" y="14" width="18" height="7" rx="2.3"/>',
     sun: '<circle cx="12" cy="12" r="4.3"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
     moon: '<path d="M20 14A8.8 8.8 0 0 1 10 3a9 9 0 1 0 10 11Z"/>',
+    auto: '<path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/><circle cx="12" cy="12" r="6"/><path fill="currentColor" stroke="none" d="M12 6a6 6 0 0 1 0 12Z"/>',
     prefs:
       '<path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/>',
     edit: '<path d="m4 15 12-12a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L9 20l-6 1zM14 5l5 5"/>',
@@ -46,24 +48,29 @@ export function mountPaper(host, session, commit, refresh, logout, settingsOpen)
   } catch {
     /* Preferences are optional. */
   }
+  const modes = {
+    system: { name: 'Automatikus', symbol: 'auto' },
+    light: { name: 'Világos', symbol: 'sun' },
+    dark: { name: 'Sötét', symbol: 'moon' },
+  };
   const state = {
     lists: [],
     active: prefsData.active,
-    // Older versions saved the resolved brightness even without manual selection.
-    followSystem: !['light', 'dark'].includes(prefsData.theme),
-    light: prefsData.theme === 'light',
+    theme: Object.hasOwn(modes, prefsData.theme) ? prefsData.theme : 'system',
     compact: !!prefsData.compact,
     buzz: prefsData.buzz ?? true,
   };
-  const themeMode = () => (state.followSystem ? 'system' : state.light ? 'light' : 'dark');
   document.documentElement.dataset.paper = '';
-  setTheme(themeMode());
+  function applyMode() {
+    const { name, symbol } = modes[state.theme];
+    $('#theme').innerHTML = icon(symbol, 24);
+    $('#theme').setAttribute('aria-label', 'Téma: ' + name);
+    setTheme(state.theme);
+  }
+  applyMode();
   // Do not rebuild a list or replace focused editor fields on a system change.
   const unwatchTheme = theme.subscribe((resolved) => {
-    state.light = resolved === 'light';
-    paper.classList.toggle('light', state.light);
-    $('#theme').innerHTML = icon(state.light ? 'moon' : 'sun', 24);
-    $('#theme').setAttribute('aria-label', (state.light ? 'Sötét' : 'Világos') + ' téma');
+    paper.classList.toggle('light', resolved === 'light');
   });
   let syncDetail = 'Kapcsolódás…';
   let syncTone = 'neutral';
@@ -105,14 +112,13 @@ export function mountPaper(host, session, commit, refresh, logout, settingsOpen)
   const drafts = new WeakMap();
   const savedEntries = () =>
     state.lists.filter((entry) => !Object.hasOwn(drafts.get(entry) ?? {}, 'previousId'));
-  function save() {
+  function savePreferences(lists = savedEntries()) {
     const { compact, buzz, active } = state;
-    const lists = savedEntries();
     try {
       localStorage.setItem(
         preferenceKey,
         JSON.stringify({
-          theme: themeMode(),
+          theme: state.theme,
           compact,
           buzz,
           active: lists.some((x) => x.id === active)
@@ -123,6 +129,10 @@ export function mountPaper(host, session, commit, refresh, logout, settingsOpen)
     } catch {
       /* Preferences are optional. */
     }
+  }
+  function save() {
+    const lists = savedEntries();
+    savePreferences(lists);
     commit(lists);
   }
   function notify(text, undo = null) {
@@ -365,7 +375,14 @@ export function mountPaper(host, session, commit, refresh, logout, settingsOpen)
     }
   }
   sheet.addEventListener('close', resumeUpdates);
+  let returnToPrefs = false;
   function closeSheet() {
+    if (returnToPrefs) {
+      returnToPrefs = false;
+      prefs();
+      $('#theme-pref').focus({ preventScroll: true });
+      return;
+    }
     sheet.close();
     if (previousTarget?.isConnected) previousTarget.focus({ preventScroll: true });
   }
@@ -404,9 +421,24 @@ export function mountPaper(host, session, commit, refresh, logout, settingsOpen)
           : '')
     );
   }
+  function themeMenu() {
+    returnToPrefs = sheet.open;
+    show(
+      'Téma',
+      Object.entries(modes)
+        .map(([key, { name, symbol }]) => {
+          const selected = key === state.theme;
+          const hint = key === 'system' ? '<small>A rendszer témáját követi</small>' : '';
+          return `<button class="menu theme-option" data-cmd="set-theme" data-value="${key}"
+            aria-label="${name}" aria-pressed="${selected}">${icon(symbol, 27)}
+            <span>${name}${hint}</span>${selected ? icon('check', 26) : ''}</button>`;
+        })
+        .join('')
+    );
+    $('.theme-option[aria-pressed=true]').focus({ preventScroll: true });
+  }
   function prefs() {
     const switches = {
-      followSystem: 'Rendszertéma követése',
       compact: 'Sűrűbb sorok',
       buzz: 'Finom rezgés pipáláskor',
     };
@@ -414,6 +446,9 @@ export function mountPaper(host, session, commit, refresh, logout, settingsOpen)
       'Beállítások',
       `<div class="account"><div class="identity"><span class="email">${escapeText(session.user.email)}</span><small>v${__APP_VERSION__}</small></div>
       <p id="sync-detail" data-tone="${syncTone}" role="status">${escapeText(syncDetail)}</p></div>
+ <button class="choice" id="theme-pref" data-cmd="theme" aria-haspopup="dialog">
+   Téma <span>${modes[state.theme].name} ${icon('arrow', 20)}</span>
+ </button>
  ${Object.entries(switches)
    .map(
      ([k, label]) =>
@@ -814,9 +849,13 @@ export function mountPaper(host, session, commit, refresh, logout, settingsOpen)
         }
         break;
       case 'theme':
-        state.followSystem = false;
-        setTheme(state.light ? 'dark' : 'light');
-        save();
+        themeMenu();
+        break;
+      case 'set-theme':
+        state.theme = value;
+        applyMode();
+        savePreferences();
+        closeSheet();
         break;
       case 'prefs':
         prefs();
@@ -824,9 +863,8 @@ export function mountPaper(host, session, commit, refresh, logout, settingsOpen)
       case 'switch':
         state[key] = !state[key];
         b.setAttribute('aria-checked', state[key]);
-        if (key === 'followSystem') setTheme(themeMode());
         if (key === 'compact') paper.classList.toggle('compact', state.compact);
-        save();
+        savePreferences();
         break;
       case 'full':
         closeSheet();

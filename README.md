@@ -14,7 +14,7 @@ Közös bevásárlólisták és jegyzetek telefonra, tabletre és számítógép
 
 ## Megjelenés
 
-Az app alapból követi a rendszer világos és sötét módját. A fejléc nap vagy hold ikonjával kézi módra válthatsz. A választás ezen az eszközön marad érvényben, amíg a Beállításokban újra bekapcsolod a **Rendszertéma követése** kapcsolót. A támogatott eszközökön az állapotsor is a papír háttérszínét veszi fel.
+A fejléc témaikonjával vagy a **Beállítások → Téma** sorban választhatsz. Az **Automatikus** az alapértelmezés, ilyenkor az app indításkor és használat közben is követi a rendszer témáját. A **Világos** és a **Sötét** kézi beállítás ezen az eszközön újraindítás után is megmarad. A kiválasztott módot pipa jelzi. A támogatott eszközökön a felső állapotsor átveszi az app háttérszínét. Az Android alsó gesztussávja a rendszer témáját követi.
 
 ## Offline használat és közös szerkesztés
 

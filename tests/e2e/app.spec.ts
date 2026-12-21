@@ -19,9 +19,9 @@ test.describe('Notizz App', () => {
     // Check for header elements
     await expect(page.getByText('Notizz!')).toBeVisible();
 
-    // Check for settings and theme toggle buttons
+    // Check for settings and theme picker buttons
     await expect(page.getByLabel('Beállítások')).toBeVisible();
-    await expect(page.getByLabel(/(Sötét|Világos) téma/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Téma: Automatikus' })).toBeVisible();
   });
 
   test('should be responsive', async ({ page }) => {

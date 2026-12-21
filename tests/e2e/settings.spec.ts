@@ -31,12 +31,14 @@ test('show account, real sync status and version', async ({ page }) => {
 });
 test('theme and compact rows persist across reloads', async ({ page }) => {
   const theme = page.locator('#theme');
-  const before = await theme.getAttribute('aria-label');
   await theme.click();
+  await expect(button(page, 'Automatikus')).toHaveAttribute('aria-pressed', 'true');
+  await button(page, 'Sötét').click();
   await button(page, 'Beállítások').click();
+  await expect(page.locator('#theme-pref')).toContainText('Sötét');
   await page.getByRole('switch', { name: 'Sűrűbb sorok' }).click();
   await page.reload();
-  await expect(theme).not.toHaveAttribute('aria-label', before!);
+  await expect(theme).toHaveAttribute('aria-label', 'Téma: Sötét');
   await button(page, 'Beállítások').click();
   await expect(page.getByRole('switch', { name: 'Sűrűbb sorok' })).toHaveAttribute(
     'aria-checked',
@@ -64,9 +66,7 @@ test('track OS colors without losing the open editor, retain manual choice until
 }) => {
   const theme = page.locator('#theme');
   const meta = page.locator('meta[name="theme-color"]');
-  const follow = page.getByRole('switch', { name: 'Rendszertéma követése' });
   async function check(dark: boolean) {
-    await expect(theme).toHaveAttribute('aria-label', dark ? 'Világos téma' : 'Sötét téma');
     await expect(meta).toHaveAttribute('content', dark ? '#211d19' : '#f6f0e5');
     const rgb = dark ? 'rgb(33, 29, 25)' : 'rgb(246, 240, 229)';
     for (const selector of ['html', 'body', '.paper'])
@@ -74,6 +74,10 @@ test('track OS colors without losing the open editor, retain manual choice until
   }
   await page.emulateMedia({ colorScheme: 'light' });
   await check(false);
+  await theme.click();
+  await expect(page.locator('.theme-option')).toHaveCount(3);
+  await button(page, 'Bezárás').click();
+  await expect(theme).toHaveAttribute('aria-label', 'Téma: Automatikus');
   await page.locator('#create').click();
   await button(page, 'Új jegyzet').click();
   const field = page.locator('#inlineText');
@@ -84,19 +88,40 @@ test('track OS colors without losing the open editor, retain manual choice until
   await expect(field).toHaveValue('Piszkozat');
   await button(page, 'Mégsem').click();
   await theme.click();
+  await button(page, 'Világos').click();
   await check(false);
   await page.reload();
   await check(false);
   await page.locator('#settings').click();
-  await expect(follow).not.toBeChecked();
-  await follow.click();
-  await expect(follow).toBeChecked();
+  await page.locator('#theme-pref').click();
+  await expect(button(page, 'Világos')).toHaveAttribute('aria-pressed', 'true');
+  await button(page, 'Automatikus').click();
+  await expect(page.locator('#theme-pref')).toContainText('Automatikus');
   await check(true);
   await page.reload();
   await page.emulateMedia({ colorScheme: 'light' });
   await check(false);
   await page.emulateMedia({ colorScheme: 'dark' });
   await check(true);
+});
+test('automatic mode reads the OS theme on a new launch after a manual choice', async ({
+  page,
+  context,
+}) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.locator('#theme').click();
+  await button(page, 'Világos').click();
+  await page.locator('#theme').click();
+  await button(page, 'Automatikus').click();
+  await expect(page.locator('#theme')).toHaveAttribute('aria-label', 'Téma: Automatikus');
+  const url = page.url();
+  await page.close();
+  const reopened = await context.newPage();
+  await reopened.emulateMedia({ colorScheme: 'dark' });
+  await reopened.goto(url);
+  await expect(reopened.locator('.paper')).toHaveCSS('background-color', 'rgb(33, 29, 25)');
+  await reopened.locator('#theme').click();
+  await expect(button(reopened, 'Automatikus')).toHaveAttribute('aria-pressed', 'true');
 });
 test('installed app requests the system status bar and no browser chrome', async ({
   page,

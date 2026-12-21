@@ -1083,6 +1083,35 @@ dialog input {
 .menu svg {
   color: var(--key);
 }
+#theme-pref span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--key);
+  font-size: 18px;
+}
+.theme-option {
+  padding: 14px 12px;
+  border-radius: 15px;
+}
+.theme-option + .theme-option {
+  border: none;
+  border-radius: 15px;
+}
+.theme-option[aria-pressed='true'] {
+  background: var(--chip);
+  color: var(--key);
+}
+.theme-option span {
+  flex: 1;
+}
+.theme-option small {
+  display: block;
+  margin-top: 3px;
+  font-size: 16px;
+  font-weight: 450;
+  color: var(--soft);
+}
 .danger,
 .danger svg {
   color: var(--red);
