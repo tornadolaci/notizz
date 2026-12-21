@@ -4,16 +4,12 @@
   import AuthModal from '$lib/components/auth/AuthModal.svelte';
   import AuthGate from '$lib/components/auth/AuthGate.svelte';
   import { authStore, isInitialized, authSession } from '$lib/stores/auth';
+  import { watchTheme } from '$lib/theme';
   import { getToken } from '$lib/api/client';
   let { children, publicRoute }: { children: Snippet; publicRoute: boolean } = $props();
   let showAuthModal = $state(false);
   onMount(() => {
-    const theme = matchMedia('(prefers-color-scheme: dark)');
-    const applyTheme = () => {
-      document.documentElement.dataset.theme = theme.matches ? 'dark' : 'light';
-    };
-    applyTheme();
-    theme.addEventListener('change', applyTheme);
+    const stopTheme = watchTheme();
     let checking = false;
     async function restore() {
       if (checking) return;
@@ -36,7 +32,7 @@
     window.addEventListener('storage', accountChanged);
     window.addEventListener('online', retry);
     return () => {
-      theme.removeEventListener('change', applyTheme);
+      stopTheme();
       clearInterval(timer);
       window.removeEventListener('storage', accountChanged);
       window.removeEventListener('online', retry);

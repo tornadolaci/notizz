@@ -5,7 +5,7 @@
 .paper {
   color-scheme: dark;
 
-  --page: #211d19;
+  --page: var(--app-page);
   --panel: #2d2723;
   --chip: #3b332c;
   --fg: #fff5e3;
@@ -44,7 +44,6 @@
 .paper.light {
   color-scheme: light;
 
-  --page: #f6f0e5;
   --panel: #fffdf6;
   --chip: #f4ebdc;
   --fg: #362920;

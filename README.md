@@ -2,7 +2,7 @@
 
 [Notizz megnyitása](https://nomadnet.hu/app/notizz/) · [Fejlesztés és üzemeltetés](server/README.md)
 
-Közös bevásárlólisták és jegyzetek telefonra, tabletre és számítógépre. A telepített webapp a támogatott eszközökön teljes képernyőn indul. A böngészőben a Beállításokból váltható a teljes képernyő, ha a böngésző támogatja.
+Közös bevásárlólisták és jegyzetek telefonra, tabletre és számítógépre. A telepített webapp önálló ablakban indul, az óra és az akkumulátor jelzése látható marad. A böngészőben a Beállításokból váltható a teljes képernyő, ha a böngésző támogatja.
 
 ## Használat
 
@@ -11,6 +11,10 @@ Közös bevásárlólisták és jegyzetek telefonra, tabletre és számítógép
 3. A listán a sorra koppintva pipálhatsz. A termék a helyén marad. Hosszú érintéssel törölhetsz. A hárompontos menüből vehetsz fel terméket, vagy egyszerre törölheted a pipákat.
 4. A **Tételek szerkesztése** nézetben a sorokat hosszan nyomva rendezheted át. A szemetes azonnal töröl, a **Visszavonás** visszateszi a sort.
 5. A mentazöld jegyzetlapon a cím és a szöveg helyben szerkeszthető. Bezárás előtt koppints a **Mentés** gombra. A megosztás funkciót támogató eszközön más alkalmazásból is küldhetsz jegyzetet a Notizzba.
+
+## Megjelenés
+
+Az app alapból követi a rendszer világos és sötét módját. A fejléc nap vagy hold ikonjával kézi módra válthatsz. A választás ezen az eszközön marad érvényben, amíg a Beállításokban újra bekapcsolod a **Rendszertéma követése** kapcsolót. A támogatott eszközökön az állapotsor is a papír háttérszínét veszi fel.
 
 ## Offline használat és közös szerkesztés
 

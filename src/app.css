@@ -1,5 +1,8 @@
 /* Login, password reset and shared page defaults. Paper has scoped styles. */
 :root {
+  --app-page: #f6f0e5;
+  color-scheme: light;
+  background-color: var(--app-page);
   --bg-primary: #ffffff;
   --bg-secondary: #f6f7fb;
   --bg-tertiary: #eceef4;
@@ -37,6 +40,7 @@
 }
 [data-theme='dark'] {
   color-scheme: dark;
+  --app-page: #211d19;
   --bg-primary: #111421;
   --bg-secondary: #07080d;
   --bg-tertiary: #1b2134;
@@ -65,6 +69,9 @@ body {
   color: var(--text-primary);
   background: var(--bg-secondary);
   min-height: 100dvh;
+}
+html[data-paper] body {
+  background-color: var(--app-page);
 }
 .loading {
   text-align: center;

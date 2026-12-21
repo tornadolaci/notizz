@@ -47,3 +47,52 @@ for (const mode of ['standalone', 'fullscreen']) {
     await expect(button(page, 'Teljes képernyő')).toHaveCount(0);
   });
 }
+
+test('track OS colors without losing the open editor, retain manual choice until reset', async ({
+  page,
+}) => {
+  const theme = page.locator('#theme');
+  const meta = page.locator('meta[name="theme-color"]');
+  const follow = page.getByRole('switch', { name: 'Rendszertéma követése' });
+  async function check(dark: boolean) {
+    await expect(theme).toHaveAttribute('aria-label', dark ? 'Világos téma' : 'Sötét téma');
+    await expect(meta).toHaveAttribute('content', dark ? '#211d19' : '#f6f0e5');
+    const rgb = dark ? 'rgb(33, 29, 25)' : 'rgb(246, 240, 229)';
+    for (const selector of ['html', 'body', '.paper'])
+      await expect(page.locator(selector)).toHaveCSS('background-color', rgb);
+  }
+  await page.emulateMedia({ colorScheme: 'light' });
+  await check(false);
+  await page.locator('#create').click();
+  await button(page, 'Új jegyzet').click();
+  const field = page.locator('#inlineText');
+  await field.fill('Piszkozat');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await check(true);
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('Piszkozat');
+  await button(page, 'Mégsem').click();
+  await theme.click();
+  await check(false);
+  await page.reload();
+  await check(false);
+  await page.locator('#settings').click();
+  await expect(follow).not.toBeChecked();
+  await follow.click();
+  await expect(follow).toBeChecked();
+  await check(true);
+  await page.reload();
+  await page.emulateMedia({ colorScheme: 'light' });
+  await check(false);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await check(true);
+});
+test('installed app requests the system status bar and no browser chrome', async ({
+  page,
+  request,
+}) => {
+  test.skip(!process.env.NOTIZZ_TEST_PORT, 'Needs production manifest');
+  const manifestUrl = await page.locator('link[rel=manifest]').getAttribute('href');
+  const response = await request.get(new URL(manifestUrl!, page.url()).href);
+  expect(await response.json()).toMatchObject({ display: 'standalone', theme_color: '#f6f0e5' });
+});

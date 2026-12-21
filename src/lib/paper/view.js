@@ -1,6 +1,7 @@
 import styles from './paper.css?inline';
 import markup from './shell.html?raw';
 import { generateId } from '../utils/uuid';
+import { setTheme, theme } from '../theme';
 import { mergeCards } from './merge';
 
 // Isolate the authenticated screen from the global auth and reset styles.
@@ -48,10 +49,22 @@ export function mountPaper(host, session, commit, refresh, logout, settingsOpen)
   const state = {
     lists: [],
     active: prefsData.active,
-    light: prefsData.light ?? !matchMedia('(prefers-color-scheme: dark)').matches,
+    // Older versions saved the resolved brightness even without manual selection.
+    followSystem: !['light', 'dark'].includes(prefsData.theme),
+    light: prefsData.theme === 'light',
     compact: !!prefsData.compact,
     buzz: prefsData.buzz ?? true,
   };
+  const themeMode = () => (state.followSystem ? 'system' : state.light ? 'light' : 'dark');
+  document.documentElement.dataset.paper = '';
+  setTheme(themeMode());
+  // Do not rebuild a list or replace focused editor fields on a system change.
+  const unwatchTheme = theme.subscribe((resolved) => {
+    state.light = resolved === 'light';
+    paper.classList.toggle('light', state.light);
+    $('#theme').innerHTML = icon(state.light ? 'moon' : 'sun', 24);
+    $('#theme').setAttribute('aria-label', (state.light ? 'Sötét' : 'Világos') + ' téma');
+  });
   let syncDetail = 'Kapcsolódás…';
   let syncTone = 'neutral';
   // Save the launch mode before the user can enter fullscreen in a browser tab.
@@ -93,13 +106,13 @@ export function mountPaper(host, session, commit, refresh, logout, settingsOpen)
   const savedEntries = () =>
     state.lists.filter((entry) => !Object.hasOwn(drafts.get(entry) ?? {}, 'previousId'));
   function save() {
-    const { light, compact, buzz, active } = state;
+    const { compact, buzz, active } = state;
     const lists = savedEntries();
     try {
       localStorage.setItem(
         preferenceKey,
         JSON.stringify({
-          light,
+          theme: themeMode(),
           compact,
           buzz,
           active: lists.some((x) => x.id === active)
@@ -302,12 +315,7 @@ export function mountPaper(host, session, commit, refresh, logout, settingsOpen)
     }
   }
   function render(persist = true, keepEditor = false) {
-    paper.classList.toggle('light', state.light);
     paper.classList.toggle('compact', state.compact);
-    const meta = document.querySelector('meta[name=theme-color]');
-    if (meta) meta.content = getComputedStyle(paper).getPropertyValue('--page').trim();
-    $('#theme').innerHTML = icon(state.light ? 'moon' : 'sun', 24);
-    $('#theme').setAttribute('aria-label', (state.light ? 'Sötét' : 'Világos') + ' téma');
     $('#settings').innerHTML = icon('prefs', 24);
     $('#create').innerHTML = icon('plus', 28, 2.5);
     const chooser = $('.chooser'),
@@ -397,7 +405,11 @@ export function mountPaper(host, session, commit, refresh, logout, settingsOpen)
     );
   }
   function prefs() {
-    const switches = { compact: 'Sűrűbb sorok', buzz: 'Finom rezgés pipáláskor' };
+    const switches = {
+      followSystem: 'Rendszertéma követése',
+      compact: 'Sűrűbb sorok',
+      buzz: 'Finom rezgés pipáláskor',
+    };
     show(
       'Beállítások',
       `<div class="account"><div class="identity"><span class="email">${escapeText(session.user.email)}</span><small>v${__APP_VERSION__}</small></div>
@@ -801,8 +813,9 @@ export function mountPaper(host, session, commit, refresh, logout, settingsOpen)
         }
         break;
       case 'theme':
-        state.light = !state.light;
-        render();
+        state.followSystem = false;
+        setTheme(state.light ? 'dark' : 'light');
+        save();
         break;
       case 'prefs':
         prefs();
@@ -810,7 +823,9 @@ export function mountPaper(host, session, commit, refresh, logout, settingsOpen)
       case 'switch':
         state[key] = !state[key];
         b.setAttribute('aria-checked', state[key]);
-        render();
+        if (key === 'followSystem') setTheme(themeMode());
+        if (key === 'compact') paper.classList.toggle('compact', state.compact);
+        save();
         break;
       case 'full':
         closeSheet();
@@ -898,6 +913,9 @@ export function mountPaper(host, session, commit, refresh, logout, settingsOpen)
     },
     destroy() {
       lifetime.abort();
+      unwatchTheme();
+      delete document.documentElement.dataset.paper;
+      setTheme('system');
       observer.disconnect();
       cancelPress();
       clearTimeout(toastTimer);
