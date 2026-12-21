@@ -12,7 +12,6 @@
   --soft: #e1d1b9;
   --low: #bfaf9e;
   --key: #ffb471;
-  --email: #8fc5ff;
   --synced: #83dda6;
   --ink: #3b210d;
   --note-ink: #a4e3c9;
@@ -50,7 +49,6 @@
   --soft: #665244;
   --low: #786957;
   --key: #ad4217;
-  --email: #145fb6;
   --synced: #197342;
   --ink: #fffdf8;
   --note-ink: #235d4a;
@@ -1107,13 +1105,13 @@ dialog input {
   color: var(--low);
 }
 .email {
-  color: var(--email);
   overflow-wrap: anywhere;
 }
 #sync-detail {
   font: inherit;
   margin: 5px 0 0;
 }
+.email,
 #sync-detail[data-tone='synced'] {
   color: var(--synced);
 }
@@ -1122,6 +1120,26 @@ dialog input {
 }
 #sync-detail[data-tone='error'] {
   color: var(--red);
+}
+.credits {
+  border-top: 1px solid var(--edge);
+  margin-top: 6px;
+  padding-top: 10px;
+  text-align: center;
+  font-size: 16px;
+  color: var(--soft);
+}
+.credits a {
+  display: inline-block;
+  padding: 11px 3px;
+  color: var(--key);
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  border-radius: 6px;
+}
+.credits a:active {
+  background: var(--chip);
 }
 .help {
   overflow-wrap: anywhere;

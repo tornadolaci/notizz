@@ -422,7 +422,8 @@ export function mountPaper(host, session, commit, refresh, logout, settingsOpen)
    .join('')}
  ${!installed && document.fullscreenEnabled ? menuButton('full', 'full', document.fullscreenElement ? 'Kilépés a teljes képernyőből' : 'Teljes képernyő') : ''}
  ${menuButton('refresh', 'reset', 'Szinkronizálás most')}
- ${menuButton('logout', 'logout', 'Kijelentkezés', 'danger')}`
+ ${menuButton('logout', 'logout', 'Kijelentkezés', 'danger')}
+ <footer class="credits">Készítette: <a href="https://panora.hu" target="_blank" rel="noopener noreferrer">panora.hu</a> 2026</footer>`
     );
   }
   function listForm(rename) {

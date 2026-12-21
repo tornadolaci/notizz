@@ -15,7 +15,9 @@ export default defineConfig({
         name: 'Notizz – Listák és jegyzetek',
         short_name: 'Notizz',
         description: 'Bevásárlólisták és jegyzetek offline használattal és közös szinkronizálással',
-        theme_color: '#f6f0e5',
+        // Override VitePWA's fixed green default. Use the page's live theme-color
+        // and let Android choose the navigation bar when it draws it separately.
+        theme_color: undefined,
         background_color: '#f6f0e5',
         display: 'standalone',
         orientation: 'portrait',

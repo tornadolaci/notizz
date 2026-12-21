@@ -13,6 +13,17 @@ test('show account, real sync status and version', async ({ page }) => {
   await expect(panel).toContainText('Szinkronizálva');
   await expect(panel).toContainText(/v\d+\.\d+\.\d+/);
   await expect(button(page, 'Kijelentkezés')).toBeVisible();
+  const credits = panel.locator('[data-cmd="logout"] + footer');
+  await expect(credits).toHaveText('Készítette: panora.hu 2026');
+  const link = credits.getByRole('link', { name: 'panora.hu' });
+  await expect(link).toHaveAttribute('href', 'https://panora.hu');
+  await expect(link).toHaveCSS('text-decoration-line', 'underline');
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    const green = colorScheme === 'light' ? 'rgb(25, 115, 66)' : 'rgb(131, 221, 166)';
+    await expect(panel.locator('.email')).toHaveCSS('color', green);
+    await expect(panel.locator('#sync-detail')).toHaveCSS('color', green);
+  }
   await page.keyboard.press('Escape');
   await expect(panel).not.toBeVisible();
   await button(page, 'Beállítások').click();
@@ -94,5 +105,7 @@ test('installed app requests the system status bar and no browser chrome', async
   test.skip(!process.env.NOTIZZ_TEST_PORT, 'Needs production manifest');
   const manifestUrl = await page.locator('link[rel=manifest]').getAttribute('href');
   const response = await request.get(new URL(manifestUrl!, page.url()).href);
-  expect(await response.json()).toMatchObject({ display: 'standalone', theme_color: '#f6f0e5' });
+  const manifest = await response.json();
+  expect(manifest.display).toBe('standalone');
+  expect(manifest).not.toHaveProperty('theme_color');
 });
