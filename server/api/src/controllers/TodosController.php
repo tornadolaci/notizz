@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 /**
  * Todos CRUD. Same conventions as NotesController; items is a JSON array of
- * ITodoItem ({id, text, completed, createdAt}) where createdAt stays an ISO
- * string inside the JSON — the frontend normalizes it to Date (see the
- * "TODO Items Date Conversion Fix" rule in CLAUDE.md).
+ * Each item retains its ISO createdAt and optional quantity in JSON.
  */
 final class TodosController
 {
@@ -209,7 +207,7 @@ final class TodosController
      * Validate the items array and return it re-encoded as a JSON string.
      * Only whitelisted keys survive; createdAt stays an ISO string.
      */
-    private function validateItems(mixed $items): string
+    public function validateItems(mixed $items): string
     {
         if (!is_array($items) || count($items) > self::MAX_ITEMS || !array_is_list($items)) {
             json_error('invalid_items', 400);
@@ -238,9 +236,14 @@ final class TodosController
                 json_error('invalid_items', 400);
             }
 
+            $qty = $item['qty'] ?? '';
+            if (!is_string($qty) || mb_strlen($qty) > 100) {
+                json_error('invalid_quantity', 400);
+            }
             $clean[] = [
                 'id' => $itemId,
                 'text' => $text,
+                'qty' => $qty,
                 'completed' => $completed,
                 'createdAt' => $createdAt,
             ];

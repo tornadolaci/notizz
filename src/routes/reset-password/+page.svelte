@@ -8,7 +8,7 @@
    */
 
   import { onMount } from 'svelte';
-  import { router } from 'tinro';
+
   import { confirmPasswordReset } from '$lib/api';
 
   // Form state
@@ -72,7 +72,7 @@
         success = true;
         // Redirect to home after 2 seconds
         setTimeout(() => {
-          router.goto('/');
+          location.hash='/';
         }, 2000);
       } else {
         error = result.error || 'Nem sikerült frissíteni a jelszót.';
@@ -85,12 +85,12 @@
   }
 
   function goToHome() {
-    router.goto('/');
+    location.hash='/';
   }
 
   function goToForgotPassword() {
     // Navigate to home and trigger auth modal with forgot password mode
-    router.goto('/');
+    location.hash='/';
     // The user will need to manually open the auth modal
   }
 </script>

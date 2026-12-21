@@ -27,11 +27,14 @@ function json_error(string $code, int $status, string $message = ''): never
 }
 
 /**
- * Read and decode the JSON request body (max 2 MB).
+ * Read and decode the JSON request body (default limit 2 MB).
  */
-function json_input(): array
+function json_input(int $limit = 2 * 1024 * 1024): array
 {
-    $raw = file_get_contents('php://input', length: 2 * 1024 * 1024);
+    $raw = file_get_contents('php://input', length: $limit + 1);
+    if ($raw !== false && strlen($raw) > $limit) {
+        json_error('payload_too_large', 413);
+    }
     if ($raw === false || $raw === '') {
         json_error('invalid_json', 400);
     }

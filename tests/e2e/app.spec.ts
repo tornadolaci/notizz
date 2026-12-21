@@ -12,21 +12,22 @@ test.describe('Notizz App', () => {
     await expect(page).toHaveTitle(/Notizz/);
   });
 
-  test('should display FAB and header elements', async ({ page }) => {
-    // Check for FAB button
-    await expect(page.getByLabel('Új elem létrehozása')).toBeVisible();
+  test('should display create button and header elements', async ({ page }) => {
+    // Check for create button button
+    await expect(page.getByLabel('Új lista vagy jegyzet')).toBeVisible();
 
     // Check for header elements
     await expect(page.getByText('Notizz!')).toBeVisible();
 
     // Check for settings and theme toggle buttons
     await expect(page.getByLabel('Beállítások')).toBeVisible();
-    await expect(page.getByLabel('Téma váltása')).toBeVisible();
+    await expect(page.getByLabel(/(Sötét|Világos) téma/)).toBeVisible();
   });
 
   test('should be responsive', async ({ page }) => {
-    const viewport = page.viewportSize();
-    expect(viewport).toBeTruthy();
+    const toolbar = page.locator('.toolbar');
+    await expect(toolbar).toBeVisible();
+    expect(await toolbar.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBeTruthy();
   });
 });
 
@@ -39,10 +40,12 @@ test.describe('Auth gate', () => {
     await page.waitForLoadState('networkidle');
 
     // The gate is visible with the login button
-    await expect(page.getByRole('button', { name: /bejelentkezés \/ regisztráció/i })).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: /bejelentkezés \/ regisztráció/i })
+    ).toBeVisible();
 
     // The app content is not reachable
-    await expect(page.getByLabel('Új elem létrehozása')).not.toBeVisible();
+    await expect(page.getByLabel('Új lista vagy jegyzet')).not.toBeVisible();
   });
 
   test('should open the auth modal from the gate', async ({ page }) => {

@@ -20,6 +20,7 @@ require __DIR__ . '/src/Mailer.php';
 require __DIR__ . '/src/controllers/AuthController.php';
 require __DIR__ . '/src/controllers/NotesController.php';
 require __DIR__ . '/src/controllers/TodosController.php';
+require __DIR__ . '/src/controllers/SyncController.php';
 
 set_exception_handler(function (Throwable $e): void {
     error_log('[notizz-api] ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine());
@@ -97,6 +98,9 @@ match (true) {
 };
 
 // --- Collection routes ---
+if ($path === 'sync' && in_array($method, ['GET', 'POST'], true)) {
+    (new SyncController($pdo, $auth, $todosController))->sync($method === 'POST');
+}
 if ($path === 'notes') {
     match ($method) {
         'GET' => $notesController->list(),

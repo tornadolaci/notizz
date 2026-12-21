@@ -1,0 +1,61 @@
+<div class="paper">
+  <div id="frame">
+    <div class="scroll">
+      <div class="glass">
+        <div class="toolbar">
+          <header>
+            <div class="brand">
+              <div class="mark">
+                <svg width="32" height="34" viewBox="0 0 34 36" fill="none" aria-hidden="true">
+                  <rect
+                    x="3"
+                    y="6"
+                    width="25"
+                    height="27"
+                    rx="8"
+                    stroke="currentColor"
+                    stroke-width="2.4"
+                    transform="rotate(-10 15 19)"
+                    opacity=".6"
+                  />
+                  <rect
+                    x="6"
+                    y="3"
+                    width="26"
+                    height="28"
+                    rx="8"
+                    fill="currentColor"
+                    transform="rotate(5 19 17)"
+                  />
+                  <path
+                    d="m12 17 5 5 9-10"
+                    stroke="var(--ink)"
+                    stroke-width="3.3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </div>
+              <h1>Notizz<span>!</span></h1>
+              <span class="tag" aria-live="polite"></span>
+            </div>
+            <button class="round" id="theme" data-cmd="theme"></button>
+            <button class="round" id="settings" data-cmd="prefs" aria-label="Beállítások"></button>
+            <button
+              class="round"
+              id="create"
+              data-cmd="create"
+              aria-label="Új lista vagy jegyzet"
+            ></button>
+          </header>
+          <nav class="chooser" aria-label="Listák és jegyzetek"></nav>
+        </div>
+        <div id="summary"></div>
+      </div>
+      <main id="main"></main>
+    </div>
+    <div class="cardfoot"></div>
+  </div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <dialog id="sheet" aria-labelledby="heading"><div id="inside"></div></dialog>
+</div>

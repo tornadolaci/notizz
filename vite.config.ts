@@ -2,12 +2,7 @@ import { defineConfig } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { VitePWA } from 'vite-plugin-pwa';
 
-// App "version" shown on the Settings screen: the build date as YY.MM.DD
-const now = new Date();
-const pad = (n: number): string => String(n).padStart(2, '0');
-const appVersion = `${String(now.getFullYear()).slice(2)}.${pad(now.getMonth() + 1)}.${pad(now.getDate())}`;
-
-// https://vite.dev/config/
+import { version as appVersion } from './package.json';
 export default defineConfig({
   // The app lives at https://nomadnet.hu/app/notizz (subdirectory hosting)
   base: '/app/notizz/',
@@ -17,12 +12,12 @@ export default defineConfig({
       registerType: 'prompt',
       includeAssets: ['favicon.ico', 'robots.txt', 'icons/*.png'],
       manifest: {
-        name: 'Notizz - Jegyzetek és TODO-k',
+        name: 'Notizz – Listák és jegyzetek',
         short_name: 'Notizz',
-        description: 'Jegyzet és TODO lista kezelő PWA alkalmazás',
-        theme_color: '#667eea',
-        background_color: '#FFFFFF',
-        display: 'standalone',
+        description: 'Bevásárlólisták és jegyzetek offline használattal és közös szinkronizálással',
+        theme_color: '#211d19',
+        background_color: '#f6f0e5',
+        display: 'fullscreen',
         orientation: 'portrait',
         lang: 'hu',
         start_url: '/app/notizz/',
@@ -32,19 +27,19 @@ export default defineConfig({
             src: 'icons/192x192.png',
             sizes: '192x192',
             type: 'image/png',
-            purpose: 'any maskable'
+            purpose: 'any maskable',
           },
           {
             src: 'icons/512x512.png',
             sizes: '512x512',
             type: 'image/png',
-            purpose: 'any maskable'
+            purpose: 'any maskable',
           },
           {
             src: 'icons/apple-touch-icon.png',
             sizes: '180x180',
-            type: 'image/png'
-          }
+            type: 'image/png',
+          },
         ],
         categories: ['productivity', 'utilities'],
         share_target: {
@@ -58,88 +53,49 @@ export default defineConfig({
           params: {
             title: 'title',
             text: 'text',
-            url: 'url'
-          }
-        }
-      },
-      workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
-        runtimeCaching: [
-          {
-            // API responses must NEVER be cached - user data is always live
-            urlPattern: /\/api\//,
-            handler: 'NetworkOnly'
+            url: 'url',
           },
-          {
-            urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'google-fonts-cache',
-              expiration: {
-                maxEntries: 10,
-                maxAgeSeconds: 60 * 60 * 24 * 365 // 1 year
-              },
-              cacheableResponse: {
-                statuses: [0, 200]
-              }
-            }
-          },
-          {
-            urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'gstatic-fonts-cache',
-              expiration: {
-                maxEntries: 10,
-                maxAgeSeconds: 60 * 60 * 24 * 365 // 1 year
-              },
-              cacheableResponse: {
-                statuses: [0, 200]
-              }
-            }
-          }
-        ],
-        cleanupOutdatedCaches: true,
-        sourcemap: true,
-        navigateFallback: null // SPA already handles routing
+        },
       },
-      devOptions: {
-        enabled: true, // Enable service worker in dev for testing
-        type: 'module'
-      }
-    })
+      // Wait until the old tabs close. Do not reload an editor mid-session.
+      strategies: 'injectManifest',
+      srcDir: 'src',
+      filename: 'sw.ts',
+      injectRegister: 'script',
+      injectManifest: { globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'] },
+      devOptions: { enabled: false },
+    }),
   ],
   resolve: {
     alias: {
-      $lib: '/src/lib'
-    }
+      $lib: '/src/lib',
+    },
   },
   server: {
     proxy: {
       // Local PHP backend: php -S localhost:8080 server/dev-router.php
       // (the front controller matches the path after "api/", so no rewrite needed)
-      '/app/notizz/api': 'http://localhost:8080'
-    }
+      '/app/notizz/api': 'http://localhost:8080',
+    },
   },
   preview: {
     proxy: {
-      '/app/notizz/api': 'http://localhost:8080'
-    }
+      '/app/notizz/api': 'http://localhost:8080',
+    },
   },
   define: {
-    __APP_VERSION__: JSON.stringify(appVersion)
+    __APP_VERSION__: JSON.stringify(appVersion),
   },
   build: {
     target: 'esnext',
-    sourcemap: true,
+    sourcemap: false,
     minify: 'terser',
     rollupOptions: {
       output: {
         manualChunks: {
           'svelte-vendor': ['svelte'],
-          'date-vendor': ['date-fns']
-        }
-      }
-    }
-  }
+        },
+      },
+    },
+  },
 });

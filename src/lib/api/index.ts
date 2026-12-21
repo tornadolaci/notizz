@@ -3,15 +3,7 @@
  * Exports all backend API related modules
  */
 
-export {
-  apiFetch,
-  ApiError,
-  isOnline,
-  getToken,
-  setToken,
-  clearToken,
-  registerUnauthorizedHandler,
-} from './client';
+export { registerUnauthorizedHandler } from './client';
 export type { IUser, ISession } from './types';
 export {
   signUpWithEmail,
@@ -20,18 +12,5 @@ export {
   getSession,
   resetPassword,
   confirmPasswordReset,
-  getErrorMessage,
   type AuthResult,
 } from './auth.service';
-export { ApiNotesService, ApiTodosService } from './data.service';
-export {
-  startPolling,
-  stopPolling,
-  initializePreviousState,
-  registerLocalModification,
-  registerToastCallback,
-  unregisterToastCallback,
-  registerSyncStatusCallback,
-  unregisterSyncStatusCallback,
-  getSyncStatus,
-} from './sync.service';

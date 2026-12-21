@@ -1,90 +1,56 @@
-# Notizz Backend — PHP 8.3 + MySQL 8 API
+# Notizz fejlesztése és kiadása
 
-REST API a Notizz PWA-hoz. Vanilla PHP (függőség nélkül), PDO + prepared
-statements, opaque Bearer token auth. Részletek: [php-mysql-migration-plan.md](../php-mysql-migration-plan.md).
+A Svelte 5 és Vite alkalmazás alapútvonala `/app/notizz/`. A PHP 8.3+ API MySQL 8-at használ. A fejlesztéshez Node.js 22, PHP PDO MySQL és mbstring szükséges.
 
-## Könyvtárszerkezet
+## Helyi indítás
 
-```
-server/
-├── api/                  ← ez kerül a szerverre: /public_html/app/notizz/api/
-│   ├── index.php         ← front controller (routing, bootstrap)
-│   ├── .htaccess         ← rewrite + Authorization header + no-cache
-│   └── src/              ← Database, Auth, Mailer, RateLimit, controllerek
-├── migrations/           ← verziózott SQL migrációk
-├── config.example.php    ← konfig sablon (placeholder értékekkel)
-├── config.php            ← LOKÁLIS dev konfig (gitignored!)
-├── dev-router.php        ← PHP beépített szerverhez
-└── tests/smoke.sh        ← teljes auth + CRUD smoke teszt
-```
+1. Hozz létre egy külön fejlesztői adatbázist, majd az üres adatbázison futtasd a [kezdeti sémát](migrations/001_init.sql).
+2. Másold a `server/config.example.php` fájlt `server/config.php` néven. Állítsd be a helyi adatbázist, a `smtp.driver` értéke legyen `log`. A megerősítő és helyreállító linkek ekkor a `server/mail.log` fájlba kerülnek. A `base_url` a helyi frontend címe legyen, záró perjel nélkül.
+3. A projekt gyökerében futtasd az `npm ci` parancsot. Két külön terminálban indítsd el az API-t és a felületet.
 
-## Lokális fejlesztés
-
-Előfeltétel: PHP 8.3+, futó MySQL szerver (root, jelszó nélkül).
-
-```bash
-# 1. Konfig (első alkalommal): a config.example.php másolása és kitöltése
-cp server/config.example.php server/config.php   # db: notizz_dev/root, smtp driver: 'log'
-
-# 2. API szerver indítása
+```sh
 php -S localhost:8080 server/dev-router.php
-
-# 3. Smoke teszt (friss notizz_dev adatbázist hoz létre!)
-bash server/tests/smoke.sh
+npm run dev
 ```
 
-Lokálisan az emailek nem kerülnek kiküldésre: a `smtp.driver = 'log'` beállítással
-a `server/mail.log` fájlba íródnak (a verify/reset linkek innen másolhatók ki).
+A Vite az `/app/notizz/api/` kéréseket a PHP-szerverhez továbbítja. A service worker fejlesztői módban ki van kapcsolva.
 
-## Konfiguráció betöltési sorrend
+## Ellenőrzés
 
-1. `NOTIZZ_CONFIG` környezeti változó (explicit útvonal)
-2. `server/config.php` (lokális dev, gitignored)
-3. `<docroot szülőkönyvtára>/notizz_config/config.php` (éles szerver)
+```sh
+npm run lint
+npm run test:unit
+npm run build
+npx svelte-check --tsconfig ./tsconfig.json
+find server/api -name '*.php' -exec php -l {} \;
+```
 
-**Élesben a config.php a docroot-on KÍVÜL van, jelszavak SOHA nem kerülnek a repóba.**
+A Playwright saját helyi tesztfiókot használ. A próba minden eset előtt törli ennek a fióknak a listáit és jegyzeteit. Kizárólag helyi tesztadatbázissal futtasd. A `server/tests/smoke.sh` külön teszt, amely törli és újralétrehozza a `notizz_dev` adatbázist.
 
-## API áttekintés
+A teljes böngészős próbához az API mellett a lefordított alkalmazást is indítsd el. A második parancsot külön terminálban futtasd.
 
-Auth (token nélkül): `POST auth/register`, `POST auth/login`,
-`GET auth/verify-email?token=`, `POST auth/password-reset-request`,
-`POST auth/password-reset`
+```sh
+npm run preview -- --host 127.0.0.1 --port 4173 --strictPort
+NOTIZZ_TEST_PORT=4173 npm run test:e2e
+```
 
-Auth (Bearer token): `GET auth/me`, `POST auth/logout`
+A `NOTIZZ_TEST_MAIL` a tesztlevélnapló útvonalát, a `NOTIZZ_TEST_DIR` a tesztmunkamenet mappáját írja felül. A teszt ellenőrzi az offline újranyitást, a párhuzamos szerkesztést, a megszakadt választ, a visszavont munkamenetet és a telepített megjelenítési módokat.
 
-Adatok (Bearer token, a user_id a tokenből jön): `GET|POST notes`,
-`PATCH|PUT|DELETE notes/{id}`, ugyanígy `todos`.
+## Adatút
 
-`GET health` — monitorozáshoz.
+- A [főoldal](../src/routes/+page.svelte) a [papír felületet](../src/lib/paper/) kapcsolja a bejelentkezett fiókhoz. A felület stílusai a `paper.css` fájlban vannak, a belépés közös stílusai a `src/app.css` fájlban.
+- A [service worker](../src/sw.ts) a felület fájljait tárazza. Az API válaszait az alkalmazás kezeli. Az IndexedDB-ben fiókonként külön bejegyzés őrzi az utolsó szerverállapotot, a helyi változatot és a még vissza nem igazolt küldést.
+- A [szinkronvezérlő](api/src/controllers/SyncController.php) a tokenből azonosítja a fiókot. A `GET sync` a közös sorrendben adja vissza a kártyákat. Egyező `?revision=` esetén 204 a válasz. A háttérben az alkalmazás a böngésző által támogatott Background Sync szolgáltatást használhatja.
+- A `POST sync` mezői a `user`, `revision`, `changes`, `deleted` és `order`. A szerver tranzakcióban ellenőrzi a verziót, újraszámolja a számlálókat, és csak a megváltozott kártyákat írja. Eltérés esetén `applied: false` mellett megérkezik az aktuális állapot. A [kliens](../src/lib/paper/merge.ts) összevezeti az eltéréseket és újrapróbálkozik.
+- A sorok azonosítói tartósak. A különböző mezők összevonhatók, a sortörlés elsőbbséget élvez az átírással szemben. Azonos sor azonos mezőjének ütközésekor az összevezető eszköz módosítása érvényesül. Ütköző jegyzetszövegnél vagy címnél külön helyi másolat készül.
+- A `notes` és `todos` táblák, az eredeti létrehozási idők, a tárolt színek és a régi API-k megmaradtak. A `todos.items` JSON-tömbben a `qty` opcionális, a `createdAt` ISO időpont. A jelen kiadáshoz nincs SQL-migráció.
 
-## Kritikus szabályok
+## Üzemeltetés
 
-- **updatedAt-et SOHA nem generál a szerver** — azt tárolja, amit a kliens küld.
-  Order-only PATCH (updatedAt nélkül) nem érinti az updated_at oszlopot.
-- Minden dátum DATETIME(3) (milliszekundum!), UTC-ben tárolva, ISO 8601-ként
-  (`2026-07-01T10:30:00.123Z`) utazik.
-- A DB oszlop `sort_order` (az `order` foglalt szó), az API JSON-ban `order`.
-- A `todos.items` JSON-ben az item `createdAt` ISO string marad.
-- Hibaválaszok stabil kódokkal (`invalid_credentials`, `email_not_confirmed`,
-  `email_taken`, `rate_limited`, ...) — a magyar üzeneteket a kliens rendeli hozzá.
+A szerver először a `NOTIZZ_CONFIG` környezeti változóban kapott útvonalat, majd a helyi `server/config.php` fájlt, végül a dokumentumgyökér szülőkönyvtárának `notizz_config/config.php` fájlját keresi. Az éles hitelesítő adatokat a webgyökéren és a nyilvános tárolón kívül kell tartani.
 
-## Éles telepítés
+A bejelentkezési token visszavonásig érvényes. Online kijelentkezéskor az aktuális token, jelszó-visszaállításkor minden token érvényét veszti. A 401 válasz lezárja a helyi munkamenetet. Offline kijelentkezés csak helyben érvényesül.
 
-Automatikus út: a `.github/workflows/deploy.yml` (kézi indítás) buildeli a
-frontendet és FTPS-en feltölti a `dist/` + `server/api/` tartalmat a
-`/public_html/app/notizz/` könyvtárba. Ehhez a repo secrets-ben kell:
-`DEPLOY_FTP_HOST`, `DEPLOY_FTP_USER`, `DEPLOY_FTP_PASSWORD`,
-`DEPLOY_FTP_TARGET_DIR`.
+A verzió a `package.json` fájlból származik. A kézzel indított [GitHub Actions kiadás](../.github/workflows/deploy.yml) a fordítás után a `dist/` tartalmát és a `server/api/` könyvtárat tölti fel FTPS-en. A kapcsolatot a `DEPLOY_FTP_HOST`, `DEPLOY_FTP_USER`, `DEPLOY_FTP_PASSWORD` és `DEPLOY_FTP_TARGET_DIR` tárolótitkok adják meg.
 
-Egyszeri kézi lépések a szerveren (a workflow ezeket NEM végzi el):
-
-1. MySQL adatbázis + DB-user létrehozás a tárhely panelen,
-   `migrations/001_init.sql` futtatása (phpMyAdmin vagy CLI)
-2. `config.example.php` alapján `config.php` létrehozása a
-   `/notizz_config/` könyvtárban (a `public_html` MELLETT, docroot-on kívül),
-   éles adatokkal (DB + SMTP: mail.nomadnet.hu:465 SSL)
-3. Ellenőrzés: `https://nomadnet.hu/app/notizz/api/health` → `{"status":"ok"}`
-
-Kézi deploy (workflow nélkül): `npm run build`, majd a `dist/` teljes tartalma
-(benne a `.htaccess`!) + a `server/api/` könyvtár feltöltése SFTP/FTP-vel a
-`/public_html/app/notizz/` alá.
+Kiadás után ellenőrizd az [API állapotát](https://nomadnet.hu/app/notizz/api/health), a [manifestet](https://nomadnet.hu/app/notizz/manifest.webmanifest) és a [felületet](https://nomadnet.hu/app/notizz/). Az új service worker a régi ablakok bezárása után aktiválódik. Az első közös szerkesztés előtt minden eszközön nyisd meg online az új verziót. A régi kliensek még teljes listát küldhetnek verzióellenőrzés nélkül.

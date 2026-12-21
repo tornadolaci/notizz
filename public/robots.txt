@@ -1,6 +1,4 @@
-# https://www.robotstxt.org/robotstxt.html
 User-agent: *
-Allow: /
-Disallow: /share-target
-
-Sitemap: https://notizz.app/sitemap.xml
+Disallow: /app/notizz/api/
+Disallow: /app/notizz/share-target
+Sitemap: https://nomadnet.hu/app/notizz/sitemap.xml

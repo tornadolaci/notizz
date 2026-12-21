@@ -30,6 +30,12 @@ export function registerUnauthorizedHandler(handler: () => void): void {
   unauthorizedHandler = handler;
 }
 
+export function expireSession(token: string) {
+  if (getToken() !== token) return;
+  clearToken();
+  unauthorizedHandler?.();
+}
+
 export function getToken(): string | null {
   try {
     return localStorage.getItem(TOKEN_STORAGE_KEY);
@@ -72,8 +78,8 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): 
   if (body !== undefined) {
     headers['Content-Type'] = 'application/json';
   }
+  const token = auth ? getToken() : null;
   if (auth) {
-    const token = getToken();
     if (token) {
       headers['Authorization'] = `Bearer ${token}`;
       // Some shared-hosting Apache setups strip the Authorization header
@@ -87,6 +93,8 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): 
     response = await fetch(`${API_BASE}/${path}`, {
       method,
       headers,
+      cache: 'no-store',
+      signal: AbortSignal.timeout(12000),
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
@@ -102,19 +110,9 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): 
 
   if (!response.ok) {
     const code = (data as { error?: string } | null)?.error ?? 'server_error';
-    if (response.status === 401 && auth) {
-      clearToken();
-      unauthorizedHandler?.();
-    }
+    if (response.status === 401 && token) expireSession(token);
     throw new ApiError(code, response.status);
   }
 
   return data as T;
-}
-
-/**
- * Check if user is online
- */
-export function isOnline(): boolean {
-  return typeof navigator !== 'undefined' ? navigator.onLine : true;
 }

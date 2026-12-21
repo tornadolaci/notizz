@@ -5,7 +5,6 @@
 	 * The app is login-only.
 	 */
 
-	import NotificationService from '$lib/services/notification.service';
 
 	interface Props {
 		onLogin: () => void;
@@ -13,11 +12,6 @@
 
 	let { onLogin }: Props = $props();
 
-	async function handleLoginClick() {
-		// Request notification permission
-		await NotificationService.requestPermission();
-		onLogin();
-	}
 </script>
 
 <div class="auth-gate">
@@ -38,7 +32,7 @@
 		</div>
 
 		<!-- Login/Register -->
-		<button class="login-button" onclick={handleLoginClick}>
+		<button class="login-button" onclick={onLogin}>
 			<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
 				<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" />
 			</svg>

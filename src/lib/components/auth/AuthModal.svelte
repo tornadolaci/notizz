@@ -5,7 +5,6 @@
 	 */
 	import { authStore } from '$lib/stores/auth';
 	import type { AuthResult } from '$lib/api';
-	import NotificationService from '$lib/services/notification.service';
 
 	interface Props {
 		isOpen: boolean;
@@ -141,8 +140,6 @@
 				} else if (result.needsEmailConfirmation) {
 					successMessage = 'Regisztráció sikeres! Kérjük, erősítsd meg az email címedet.';
 				} else {
-					// Request notification permission after successful login/register
-					await NotificationService.requestPermission();
 					onSuccess?.();
 					onClose();
 				}
@@ -173,6 +170,8 @@
 	bind:this={dialogElement}
 	class="auth-modal"
 	onkeydown={handleKeydown}
+	oncancel={onClose}
+	onclose={() => { if (isOpen) onClose(); }}
 	onclick={handleBackdropClick}
 	aria-modal="true"
 	aria-labelledby="auth-title"

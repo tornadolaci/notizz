@@ -5,6 +5,7 @@
 
 import { apiFetch, ApiError, getToken, setToken, clearToken } from './client';
 import type { IUser, ISession } from './types';
+import { deviceSession, trust, forget } from '../paper/storage';
 
 export interface AuthResult {
   success: boolean;
@@ -59,6 +60,7 @@ export async function signInWithEmail(email: string, password: string): Promise<
     });
     setToken(data.token);
     const user = toIUser(data.user);
+    await trust({ token: data.token, user }).catch(() => undefined);
     return { success: true, user, session: { token: data.token, user } };
   } catch (error) {
     return { success: false, error: getErrorMessage(error) };
@@ -69,12 +71,14 @@ export async function signInWithEmail(email: string, password: string): Promise<
  * Sign out current user (revokes the token server-side too)
  */
 export async function signOut(): Promise<AuthResult> {
+  const token = getToken();
+  if (token) await forget(token).catch(() => undefined);
   try {
     await apiFetch('auth/logout', { method: 'POST' });
   } catch {
     // Token may already be invalid - local cleanup still applies
   }
-  clearToken();
+  if (getToken() === token) clearToken();
   return { success: true };
 }
 
@@ -87,9 +91,16 @@ export async function getSession(): Promise<ISession | null> {
   if (!token) {
     return null;
   }
+  // A previously verified device can open the account's own snapshot
+  // immediately. The first sync revalidates it, including after offline use.
+  const cached = await deviceSession().catch(() => undefined);
+  if (cached?.token === token) return cached;
   try {
     const data = await apiFetch<{ user: UserDto }>('auth/me');
-    return { token, user: toIUser(data.user) };
+    if (getToken() !== token) return null;
+    const session = { token, user: toIUser(data.user) };
+    await trust(session);
+    return session;
   } catch {
     return null;
   }
@@ -115,7 +126,10 @@ export async function resetPassword(email: string): Promise<AuthResult> {
 /**
  * Set a new password using the one-time token from the reset email
  */
-export async function confirmPasswordReset(token: string, newPassword: string): Promise<AuthResult> {
+export async function confirmPasswordReset(
+  token: string,
+  newPassword: string
+): Promise<AuthResult> {
   try {
     await apiFetch('auth/password-reset', {
       method: 'POST',
