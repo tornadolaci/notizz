@@ -27,7 +27,7 @@ find server/api -name '*.php' -exec php -l {} \;
 
 A Playwright saját helyi tesztfiókot használ. A próba minden eset előtt törli ennek a fióknak a listáit és jegyzeteit. Kizárólag helyi tesztadatbázissal futtasd. A `server/tests/smoke.sh` külön teszt, amely törli és újralétrehozza a `notizz_dev` adatbázist.
 
-A teljes böngészős próbához az API mellett a lefordított alkalmazást is indítsd el. A második parancsot külön terminálban futtasd.
+A teljes böngészős próbához első alkalommal telepítsd a tesztböngészőket a `npx playwright install chromium webkit` paranccsal. Az API mellett a lefordított alkalmazást is indítsd el. A második parancsot külön terminálban futtasd.
 
 ```sh
 npm run preview -- --host 127.0.0.1 --port 4173 --strictPort
@@ -35,6 +35,14 @@ NOTIZZ_TEST_PORT=4173 npm run test:e2e
 ```
 
 A `NOTIZZ_TEST_MAIL` a tesztlevélnapló útvonalát, a `NOTIZZ_TEST_DIR` a tesztmunkamenet mappáját írja felül. A teszt ellenőrzi az offline újranyitást, a párhuzamos szerkesztést, a megszakadt választ, a visszavont munkamenetet és a telepített megjelenítési módokat.
+
+## Témák és Android
+
+A [témakezelő](../src/lib/theme.ts) automatikus módban a `prefers-color-scheme` értékét figyeli. A [felület](../src/lib/paper/view.js) a választott módot (`system`, `light`, `dark`) eszközönként és fiókonként menti. A kézi választás újraindítás után is megmarad.
+
+A [PWA beállításaiban](../vite.config.ts) a `standalone` módot használjuk, így az állapotsor látható marad. A `theme_color: undefined` szándékosan kihagyja a rögzített színt a manifestből. A felső sáv színét a lap `theme-color` metacímkéje adja, a Pixel alsó gesztussávját az Android színezi. A VitePWA 0.21.2 emiatt telepíthetőségi figyelmeztetést ír ki. Az 1.2.3-as kiadásnál a Chrome telepíthetőségi ellenőrzése és a Pixelre telepített alkalmazás próbája is sikerült.
+
+Kiadás után a telepített példányban ellenőrizd a verziót a Beállításokban. Válaszd az **Automatikus** módot, söpörd ki az appot, válts rendszertémát, majd indítsd újra. Ismételd meg a másik irányban is. Ellenőrizd, hogy háttérből visszatérve látszik az óra, és kézi témaváltáskor az alsó sáv továbbra is a rendszer témáját követi.
 
 ## Adatút
 

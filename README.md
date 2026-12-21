@@ -20,11 +20,14 @@ A fejléc témaikonjával vagy a **Beállítások → Téma** sorban választhat
 
 Az első használatkor nyisd meg az appot internetkapcsolattal, hogy a készülék letölthesse a felületet és az adatokat. Utána térerő nélkül is megnyithatod a listákat. Az app a mentéseket a készüléken tárolja, és a kapcsolat visszatérésekor automatikusan továbbítja.
 
-| Jelzés a Beállításokban | Jelentés |
+Az e-mail-címed alatt láthatod a szinkron állapotát. A **Szinkronizálás most** gombbal bármikor kérhetsz új ellenőrzést.
+
+| Jelzés | Jelentés |
 | --- | --- |
 | Zöld „Szinkronizálva” | A szerver válaszolt, nincs elküldésre váró mentés. |
 | Aranybarna „A helyi módosítások elküldésre várnak.” | A változás a készüléken van. Hagyd meg az alkalmazás helyi adatait a szinkron befejezéséig. |
-| Offline | A készülék a legutóbbi helyi másolatot használja. |
+| Offline | A készülék a helyi másolatot használja. |
+| Szinkronhiba | A szerver nem fogadta el a kérést. Az app automatikusan újrapróbálja. |
 | Mentési hiba | A készülék nem tudta rögzíteni a változást. Bezárás előtt őrizd meg a beírt szöveget. |
 
 Azonos fiókban a látható alkalmazás öt másodpercenként ellenőrzi a változásokat. A hálózat késése ehhez hozzáadódhat. Ha a rendszer szünetelteti a háttérben futó alkalmazást, a szinkron a következő megnyitáskor folytatódik.
