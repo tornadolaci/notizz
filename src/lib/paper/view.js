@@ -412,7 +412,7 @@ export function mountPaper(host, session, commit, refresh, logout, settingsOpen)
   }
   sheet.addEventListener('close', resumeUpdates);
   let returnToPrefs = false;
-  function closeSheet() {
+  function closeSheet(event) {
     if (returnToPrefs) {
       returnToPrefs = false;
       prefs();
@@ -420,7 +420,11 @@ export function mountPaper(host, session, commit, refresh, logout, settingsOpen)
       return;
     }
     sheet.close();
-    if (previousTarget?.isConnected) previousTarget.focus({ preventScroll: true });
+    if (!previousTarget?.isConnected) return;
+    // On touch cancellation, clear any focus restored by the native dialog.
+    // Keyboard dismissal still returns focus to the long-pressed row.
+    if (event?.detail && previousTarget.dataset.cmd === 'toggle') root.activeElement?.blur();
+    else previousTarget.focus({ preventScroll: true });
   }
   if (navigator.standalone) {
     // Don't let iOS move a button between mousedown and click by blurring the input.
@@ -431,7 +435,8 @@ export function mountPaper(host, session, commit, refresh, logout, settingsOpen)
     });
   }
   sheet.addEventListener('click', (event) => {
-    if (event.target === sheet && event.clientY < sheet.getBoundingClientRect().top) closeSheet();
+    if (event.target === sheet && event.clientY < sheet.getBoundingClientRect().top)
+      closeSheet(event);
   });
   sheet.addEventListener('cancel', (e) => {
     e.preventDefault();
@@ -935,7 +940,7 @@ export function mountPaper(host, session, commit, refresh, logout, settingsOpen)
         await logout();
         break;
       case 'close':
-        closeSheet();
+        closeSheet(e);
         break;
     }
   });

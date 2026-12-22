@@ -103,6 +103,12 @@ test('long press cancel and confirmed removal', async ({ page }) => {
   const row = page.getByRole('checkbox');
   await row.click({ delay: 620 });
   await button(page, 'Mégsem').click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page.locator('button:focus')).toHaveCount(0);
+  await expect(row).not.toBeChecked();
+  await row.click({ delay: 620 });
+  await button(page, 'Mégsem').press('Enter');
+  await expect(row).toBeFocused();
   await expect(row).not.toBeChecked();
   await row.click({ delay: 620 });
   await button(page, 'Igen').click();
