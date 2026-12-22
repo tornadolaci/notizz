@@ -954,6 +954,26 @@ dialog::backdrop {
 dialog[open] {
   animation: enter 0.2s ease-out;
 }
+#sheet[open][data-keyboard] {
+  position: fixed;
+  inset: auto 0 var(--keyboard-inset);
+  margin: 0 auto;
+  max-height: calc(var(--visible-height) - 6px);
+  padding-bottom: 10px;
+  overflow-y: auto;
+}
+#sheet[data-keyboard] .sticky {
+  padding: 3px 0;
+}
+#sheet[data-keyboard] .sticky::before {
+  display: none;
+}
+#sheet[data-keyboard] .actions {
+  margin-top: 9px;
+}
+#sheet[data-keyboard] label {
+  margin-top: 7px;
+}
 #sheet:has(.delete-item) {
   margin: auto;
   border: 1px solid var(--red);

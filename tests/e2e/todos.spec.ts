@@ -2,6 +2,48 @@ import { test, expect } from '@playwright/test';
 import { fresh, button, newList, writeNote, serverCards } from './helpers';
 
 test.beforeEach(async ({ page, request }) => fresh(page, request));
+test('keep the item form above the keyboard when only the visual viewport moves', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 644 });
+  await newList(page, 'Bolt', 'Tej');
+  await button(page, 'Bolt – műveletek').click();
+  await button(page, 'Tétel hozzáadása').click();
+  const sheet = page.getByRole('dialog');
+  await expect(page.locator('#product')).toBeFocused();
+  // Replay the iPhone's layout and visual viewport dimensions. The browser
+  // emulators do not show a real on-screen keyboard when a field is focused.
+  async function viewport(height: number, top: number, event: 'scroll' | 'resize') {
+    await page.evaluate(
+      ({ height, top, event }) => {
+        const v = window.visualViewport!;
+        Object.defineProperties(v, {
+          height: { configurable: true, value: height },
+          offsetTop: { configurable: true, value: top },
+        });
+        v.dispatchEvent(new Event(event));
+      },
+      { height, top, event }
+    );
+  }
+  await viewport(276, 0, 'resize');
+  await expect(sheet).toHaveAttribute('data-keyboard', '');
+  await page.locator('#product').fill('Alma');
+  await page.locator('#amount').fill('2 kg');
+  const bottom = () => sheet.evaluate((el) => Math.round(el.getBoundingClientRect().bottom));
+  await expect.poll(bottom).toBe(276);
+  expect(await sheet.evaluate((el) => el.scrollHeight <= el.clientHeight)).toBe(true);
+  await viewport(276, 42, 'scroll');
+  await expect.poll(bottom).toBe(318);
+  await button(page, '+ Következő').click();
+  await expect(page.locator('#product')).toBeFocused();
+  await expect.poll(bottom).toBe(318);
+  await viewport(644, 0, 'resize');
+  await expect(sheet).not.toHaveAttribute('data-keyboard', '');
+  await expect.poll(bottom).toBe(644);
+  await button(page, 'Bezárás').click();
+  await expect(page.getByRole('checkbox').last()).toContainText('Alma');
+});
 test('create, check rapidly, preserve order, and reload', async ({ page, request }) => {
   await newList(page, 'Heti', 'Tej', 'Kifli', 'Alma');
   const rows = page.getByRole('checkbox');

@@ -357,13 +357,36 @@ export function mountPaper(host, session, commit, refresh, logout, settingsOpen)
     if (persist) save();
   }
 
+  // iOS can shrink and pan only the visual viewport while a modal stays
+  // anchored to the layout viewport. Android may already resize both.
+  const viewport = window.visualViewport;
+  function fitSheet() {
+    if (!viewport || !sheet.open) return;
+    const height = document.documentElement.clientHeight;
+    const keyboard =
+      viewport.scale === 1 && height - viewport.height > 1 && !!sheet.querySelector('form');
+    sheet.toggleAttribute('data-keyboard', keyboard);
+    if (keyboard) {
+      const inset = Math.max(0, height - viewport.height - viewport.offsetTop);
+      sheet.style.setProperty('--keyboard-inset', inset + 'px');
+      sheet.style.setProperty('--visible-height', viewport.height + 'px');
+    } else {
+      sheet.style.removeProperty('--keyboard-inset');
+      sheet.style.removeProperty('--visible-height');
+    }
+  }
+  viewport?.addEventListener('resize', fitSheet, { signal: lifetime.signal });
+  viewport?.addEventListener('scroll', fitSheet, { signal: lifetime.signal });
+  listen('resize', fitSheet);
+  listen('pageshow', fitSheet);
   function show(title, contents, focus) {
     notify('');
     inside.innerHTML = `<div class="sticky"><div class="line"><h2 id="heading">${escapeText(title)}</h2><button class="round" data-cmd="close" aria-label="Bezárás">${icon('close', 30)}</button></div></div>${contents}<div role="status" id="status"></div>`;
     if (!sheet.open) sheet.showModal();
+    fitSheet();
     sheet.scrollTop = 0;
     if (focus) {
-      $(focus).focus();
+      $(focus).focus({ preventScroll: true });
       $(focus).select();
     }
   }
