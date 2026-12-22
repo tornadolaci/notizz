@@ -44,11 +44,19 @@ A [PWA beállításaiban](../vite.config.ts) a `standalone` módot használjuk, 
 
 Kiadás után a telepített példányban ellenőrizd a verziót a Beállításokban. Válaszd az **Automatikus** módot, söpörd ki az appot, válts rendszertémát, majd indítsd újra. Ismételd meg a másik irányban is. Ellenőrizd, hogy háttérből visszatérve látszik az óra, és kézi témaváltáskor az alsó sáv továbbra is a rendszer témáját követi.
 
-## iPhone és képernyő-billentyűzet
+## iPhone, státuszsáv és billentyűzet
 
 Az iPhone főképernyőjéről indított webappban a billentyűzet megnyitásakor az oldal magassága változatlan maradhat. A [fitSheet függvény](../src/lib/paper/view.js) a `visualViewport.height` és az `offsetTop` alapján a látható terület aljához igazítja az űrlapokat. Ha a böngésző már átméretezte az egész oldalt, az app nem vonja le újra a billentyűzet magasságát.
 
-A [böngészős teszt](../tests/e2e/todos.spec.ts) az iPhone-on mért méreteket szimulálja. Kiadáskor a telepített webappban is nyisd meg a **Tétel hozzáadása** ablakot. A **Termék** és a **Mennyiség** mező között váltva is maradjon látható mindkét gomb. A billentyűzet bezárásakor az ablak térjen vissza a kijelző aljára. USB-n csatlakoztatott iPhone esetén a Mac Safari **Fejlesztés** menüjében a telefon alatt válaszd ki a főképernyős webappot.
+Külső billentyűzet mellett az iOS eszköztára néha ráúszik az ablakra. Ha egyik nézet magassága sem csökken, a [papír felület](../src/lib/paper/paper.css) a beviteli mező fókuszában külön helyet hagy az eszköztárnak. A státuszsáv színének követéséhez a [felső 12 képpont](../src/app.css) az aktuális téma egyszínű hátterét kapja.
+
+A [böngészős teszt](../tests/e2e/todos.spec.ts) az iPhone-on mért méreteket szimulálja. Kiadáskor a telepített webappban is ellenőrizd a következőket.
+
+- Kézi és automatikus témaváltáskor a státuszsáv kövesse a hátteret, az óra maradjon olvasható.
+- Képernyőn megjelenő és külső billentyűzettel is maradjon látható a **Gyors hozzáadás** mindkét gombja a **Termék** és a **Mennyiség** mező közötti váltáskor. Új listánál ellenőrizd a **Létrehozás** gombot is.
+- A billentyűzet bezárásakor az ablak térjen vissza a kijelző aljára.
+
+USB-n csatlakoztatott iPhone esetén a Mac Safari **Fejlesztés** menüjében a telefon alatt válaszd ki a főképernyős webappot.
 
 ## Adatút
 

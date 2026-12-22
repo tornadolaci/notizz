@@ -2,6 +2,29 @@ import { test, expect } from '@playwright/test';
 import { fresh, button, newList, writeNote, serverCards } from './helpers';
 
 test.beforeEach(async ({ page, request }) => fresh(page, request));
+test('standalone iPhone keeps form buttons stable through a keyboard resize and tap', async ({
+  page,
+}) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
+  await page.setViewportSize({ width: 402, height: 812 });
+  await page.reload();
+  await page.locator('#create').click();
+  await button(page, 'Új lista').click();
+  const sheet = page.getByRole('dialog');
+  await expect(page.locator('#listname')).toBeFocused();
+  await page.setViewportSize({ width: 402, height: 443 });
+  await expect(sheet).toHaveAttribute('data-keyboard', '');
+  await expect(sheet).toHaveCSS('padding-bottom', '10px');
+  await page.setViewportSize({ width: 402, height: 812 });
+  await expect(sheet).not.toHaveAttribute('data-keyboard', '');
+  // Blurring between the synthesized mouse events moves the close button on iOS.
+  const close = button(page, 'Bezárás');
+  await close.hover();
+  await page.mouse.down();
+  await expect(page.locator('#listname')).toBeFocused();
+  await page.mouse.up();
+  await expect(sheet).toBeHidden();
+});
 test('keep the item form above the keyboard when only the visual viewport moves', async ({
   page,
 }) => {

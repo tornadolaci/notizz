@@ -962,6 +962,15 @@ dialog[open] {
   padding-bottom: 10px;
   overflow-y: auto;
 }
+/* With a hardware keyboard iOS overlays the input accessory bar without
+   shrinking visualViewport. The software keyboard already has its own inset. */
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) {
+    #sheet[open]:not([data-keyboard]):has(input:focus) {
+      padding-bottom: max(72px, calc(env(safe-area-inset-bottom) + 38px));
+    }
+  }
+}
 #sheet[data-keyboard] .sticky {
   padding: 3px 0;
 }

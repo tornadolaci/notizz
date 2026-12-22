@@ -360,11 +360,19 @@ export function mountPaper(host, session, commit, refresh, logout, settingsOpen)
   // iOS can shrink and pan only the visual viewport while a modal stays
   // anchored to the layout viewport. Android may already resize both.
   const viewport = window.visualViewport;
+  let sheetHeight = 0;
+  let sheetWidth = 0;
   function fitSheet() {
     if (!viewport || !sheet.open) return;
     const height = document.documentElement.clientHeight;
+    // A standalone iPhone can also resize both viewports. In that case the
+    // keyboard already has room, including the hardware keyboard's shortcut bar.
+    const resized =
+      navigator.standalone && sheetWidth === window.innerWidth && sheetHeight - height > 1;
     const keyboard =
-      viewport.scale === 1 && height - viewport.height > 1 && !!sheet.querySelector('form');
+      viewport.scale === 1 &&
+      (height - viewport.height > 1 || resized) &&
+      !!sheet.querySelector('form');
     sheet.toggleAttribute('data-keyboard', keyboard);
     if (keyboard) {
       const inset = Math.max(0, height - viewport.height - viewport.offsetTop);
@@ -381,6 +389,11 @@ export function mountPaper(host, session, commit, refresh, logout, settingsOpen)
   listen('pageshow', fitSheet);
   function show(title, contents, focus) {
     notify('');
+    // Keep the original bounds when advancing from one form to the next.
+    if (!sheet.open) {
+      sheetHeight = document.documentElement.clientHeight;
+      sheetWidth = window.innerWidth;
+    }
     inside.innerHTML = `<div class="sticky"><div class="line"><h2 id="heading">${escapeText(title)}</h2><button class="round" data-cmd="close" aria-label="Bezárás">${icon('close', 30)}</button></div></div>${contents}<div role="status" id="status"></div>`;
     if (!sheet.open) sheet.showModal();
     fitSheet();
@@ -408,6 +421,14 @@ export function mountPaper(host, session, commit, refresh, logout, settingsOpen)
     }
     sheet.close();
     if (previousTarget?.isConnected) previousTarget.focus({ preventScroll: true });
+  }
+  if (navigator.standalone) {
+    // Don't let iOS move a button between mousedown and click by blurring the input.
+    sheet.addEventListener('mousedown', (event) => {
+      if (event.target.closest('button') && sheet.querySelector('input:focus')) {
+        event.preventDefault();
+      }
+    });
   }
   sheet.addEventListener('click', (event) => {
     if (event.target === sheet && event.clientY < sheet.getBoundingClientRect().top) closeSheet();

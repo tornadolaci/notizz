@@ -73,6 +73,21 @@ body {
 html[data-paper] body {
   background-color: var(--app-page);
 }
+/* iOS samples the top edge of a standalone app for the status bar.
+   Keep that sample uniform above the textured, translucent toolbar. */
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) {
+    html[data-paper] body::before {
+      content: '';
+      position: fixed;
+      inset: 0 0 auto;
+      height: 12px;
+      z-index: 5;
+      pointer-events: none;
+      background: var(--app-page);
+    }
+  }
+}
 .loading {
   text-align: center;
   padding-top: 40dvh;
