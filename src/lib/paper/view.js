@@ -412,7 +412,7 @@ export function mountPaper(host, session, commit, refresh, logout, settingsOpen)
   }
   sheet.addEventListener('close', resumeUpdates);
   let returnToPrefs = false;
-  function closeSheet(event) {
+  function closeSheet(pointer = false) {
     if (returnToPrefs) {
       returnToPrefs = false;
       prefs();
@@ -420,11 +420,9 @@ export function mountPaper(host, session, commit, refresh, logout, settingsOpen)
       return;
     }
     sheet.close();
-    if (!previousTarget?.isConnected) return;
-    // On touch cancellation, clear any focus restored by the native dialog.
-    // Keyboard dismissal still returns focus to the long-pressed row.
-    if (event?.detail && previousTarget.dataset.cmd === 'toggle') root.activeElement?.blur();
-    else previousTarget.focus({ preventScroll: true });
+    // A native dialog can restore focus to a different button on iOS.
+    if (pointer && inside.querySelector('#itemForm, .delete-item')) root.activeElement?.blur();
+    else if (previousTarget?.isConnected) previousTarget.focus({ preventScroll: true });
   }
   if (navigator.standalone) {
     // Don't let iOS move a button between mousedown and click by blurring the input.
@@ -436,7 +434,7 @@ export function mountPaper(host, session, commit, refresh, logout, settingsOpen)
   }
   sheet.addEventListener('click', (event) => {
     if (event.target === sheet && event.clientY < sheet.getBoundingClientRect().top)
-      closeSheet(event);
+      closeSheet(event.detail > 0);
   });
   sheet.addEventListener('cancel', (e) => {
     e.preventDefault();
@@ -519,6 +517,7 @@ export function mountPaper(host, session, commit, refresh, logout, settingsOpen)
       '#listname'
     );
   }
+  let pointerSubmit = false;
   function itemForm(item) {
     const edit = !!item;
     show(
@@ -530,10 +529,16 @@ export function mountPaper(host, session, commit, refresh, logout, settingsOpen)
  <button type="submit" class="primary" value="save">${edit ? 'Mentés' : 'Hozzáadás'}</button></div></form>`,
       '#product'
     );
+    // Submit events do not carry the click count. Keyboard activation has detail 0.
+    pointerSubmit = false;
+    $('#itemForm').onclick = (event) => {
+      pointerSubmit = event.detail > 0 && !!event.target.closest('button[type=submit]');
+    };
     if (!edit) {
       $('#amount').onkeydown = (event) => {
         if (event.key === 'Enter' && !event.isComposing) {
           event.preventDefault();
+          pointerSubmit = false;
           $('#itemForm').requestSubmit($('#itemForm .primary'));
         }
       };
@@ -560,11 +565,11 @@ export function mountPaper(host, session, commit, refresh, logout, settingsOpen)
         </div>`
     );
   }
-  function focusItem(itemId) {
+  function revealItem(itemId) {
     const target = $('[data-item="' + CSS.escape(itemId) + '"]');
     if (!target) return;
     target.scrollIntoView({ block: 'nearest' });
-    target.focus({ preventScroll: true });
+    if (!pointerSubmit) target.focus({ preventScroll: true });
   }
   function selectEntry(id) {
     state.active = id;
@@ -609,9 +614,9 @@ export function mountPaper(host, session, commit, refresh, logout, settingsOpen)
         l.items.find((x) => x.id === id),
         newValues
       );
-      closeSheet();
+      closeSheet(pointerSubmit);
       render();
-      focusItem(id);
+      revealItem(id);
       notify('Mentve');
       return;
     }
@@ -632,8 +637,8 @@ export function mountPaper(host, session, commit, refresh, logout, settingsOpen)
       $('#status').textContent = 'Hozzáadva – ' + text;
       return;
     }
-    closeSheet();
-    focusItem(item.id);
+    closeSheet(pointerSubmit);
+    revealItem(item.id);
     notify('Hozzáadva – ' + text, () => {
       l.items = l.items.filter((x) => x.id !== item.id);
     });
@@ -940,7 +945,7 @@ export function mountPaper(host, session, commit, refresh, logout, settingsOpen)
         await logout();
         break;
       case 'close':
-        closeSheet(e);
+        closeSheet(e.detail > 0);
         break;
     }
   });

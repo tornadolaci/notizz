@@ -83,6 +83,30 @@ test('create, check rapidly, preserve order, and reload', async ({ page, request
   await rows.first().press('Space');
   await expect(rows.first()).not.toBeChecked();
 });
+test('item editing only restores the focus ring for keyboard users', async ({ page }) => {
+  await newList(page, 'Bolt', 'Alma');
+  await expect(page.getByRole('checkbox')).not.toBeFocused();
+  await button(page, 'Bolt – műveletek').click();
+  await button(page, 'Tételek szerkesztése').click();
+  const edit = button(page, 'Alma szerkesztése');
+  await edit.click();
+  await page.locator('#product').fill('Piszkozat');
+  await button(page, 'Bezárás').click();
+  await expect(edit).toBeVisible();
+  await expect(page.locator('button:focus')).toHaveCount(0);
+  await edit.click();
+  await page.locator('#amount').fill('3 db');
+  await button(page, 'Mentés').click();
+  await expect(page.locator('.item .qty')).toHaveText('3 db');
+  await expect(edit).toBeInViewport();
+  await expect(page.locator('button:focus')).toHaveCount(0);
+  await edit.press('Enter');
+  await page.keyboard.press('Escape');
+  await expect(edit).toBeFocused();
+  await edit.press('Enter');
+  await page.locator('#product').press('Enter');
+  await expect(edit).toBeFocused();
+});
 test('edit quantity, keyboard delete and restore the exact row', async ({ page }) => {
   await newList(page, 'Heti', 'Tej', 'Só');
   await button(page, 'Heti – műveletek').click();
