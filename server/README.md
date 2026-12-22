@@ -2,6 +2,12 @@
 
 A Svelte 5 és Vite alkalmazás alapútvonala `/app/notizz/`. A PHP 8.3+ API MySQL 8-at használ. A fejlesztéshez Node.js 22, PHP PDO MySQL és mbstring szükséges.
 
+## Az 1.2.7-es kiadás ellenőrzése
+
+Az [1.2.7-es kiadás](https://github.com/tornadolaci/notizz/actions/runs/51162621124) tartalmazza a törlés megszakítása után megmaradó fókuszkeret 1.2.6-os javítását is. Az 1.2.7 a tétel szerkesztésére és hozzáadására is kiterjeszti a javítást. Adatbázis-módosításra nincs szükség.
+
+A kiadás előtt 16 egységteszt és 85 Playwright-teszt futott le sikeresen. A szerkesztő bezárását és a mentést fizikai iPhone 17-en világos módban, az iPhone 17 szimulátorban sötét módban is ellenőriztük. A szerverről letöltött JavaScript és CSS megegyezett a tesztelt fájlokkal.
+
 ## Helyi indítás
 
 1. Hozz létre egy külön fejlesztői adatbázist, majd az üres adatbázison futtasd a [kezdeti sémát](migrations/001_init.sql).
@@ -58,6 +64,16 @@ A [böngészős teszt](../tests/e2e/todos.spec.ts) az iPhone-on mért méreteket
 
 USB-n csatlakoztatott iPhone esetén a Mac Safari **Fejlesztés** menüjében a telefon alatt válaszd ki a főképernyős webappot.
 
+## Tételsorok és fókusz
+
+A [felület](../src/lib/paper/view.js) az érintést és az egérkattintást a billentyűzetes aktiválástól a `click` esemény `detail` értéke alapján különbözteti meg. A `submit` esemény ezt az értéket nem tartalmazza, ezért a tételűrlap a gomb aktiválásakor rögzíti a beviteli módot. A `closeSheet` szükség esetén megszünteti a böngésző által visszaállított fókuszt. A `revealItem` a mentett sort látható helyre görgeti, de csak billentyűzetes mentéskor ad neki fókuszt.
+
+A [tételtesztek](../tests/e2e/todos.spec.ts) mellett a telepített alkalmazásban is próbáld ki ezeket a lépéseket.
+
+- Hosszan nyomj meg egy tételt, majd koppints a **Mégsem** gombra. A sor és a pipa maradjon változatlan. Se a soron, se a fejléc gombjain ne maradjon fókuszkeret.
+- A **Tételek szerkesztése** nézetben módosíts egy mennyiséget. Az **×** vesse el, a **Mentés** őrizze meg a változást. Érintés után mindkét esetben tűnjön el a keret. Hozzáadás után az új sor legyen látható.
+- Billentyűzettel az **Esc** után a fókusz térjen vissza a szerkesztett sorra. A szerkesztés **Enter** billentyűvel történő mentése után is maradjon látható a fókuszkeret.
+
 ## Adatút
 
 - A [főoldal](../src/routes/+page.svelte) a [papír felületet](../src/lib/paper/) kapcsolja a bejelentkezett fiókhoz. A felület stílusai a `paper.css` fájlban vannak, a belépés közös stílusai a `src/app.css` fájlban.
@@ -65,7 +81,7 @@ USB-n csatlakoztatott iPhone esetén a Mac Safari **Fejlesztés** menüjében a 
 - A [szinkronvezérlő](api/src/controllers/SyncController.php) a tokenből azonosítja a fiókot. A `GET sync` a közös sorrendben adja vissza a kártyákat. Egyező `?revision=` esetén 204 a válasz. A háttérben az alkalmazás a böngésző által támogatott Background Sync szolgáltatást használhatja.
 - A `POST sync` mezői a `user`, `revision`, `changes`, `deleted` és `order`. A szerver tranzakcióban ellenőrzi a verziót, újraszámolja a számlálókat, és csak a megváltozott kártyákat írja. Eltérés esetén `applied: false` mellett megérkezik az aktuális állapot. A [kliens](../src/lib/paper/merge.ts) összevezeti az eltéréseket és újrapróbálkozik.
 - A sorok azonosítói tartósak. A különböző mezők összevonhatók, a sortörlés elsőbbséget élvez az átírással szemben. Azonos sor azonos mezőjének ütközésekor az összevezető eszköz módosítása érvényesül. Ütköző jegyzetszövegnél vagy címnél külön helyi másolat készül.
-- A `notes` és `todos` táblák, az eredeti létrehozási idők, a tárolt színek és a régi API-k megmaradtak. A `todos.items` JSON-tömbben a `qty` opcionális, a `createdAt` ISO időpont. A jelen kiadáshoz nincs SQL-migráció.
+- A `notes` és `todos` táblák, az eredeti létrehozási idők, a tárolt színek és a régi API-k megmaradtak. A `todos.items` JSON-tömbben a `qty` opcionális, a `createdAt` ISO időpont.
 
 ## Üzemeltetés
 
